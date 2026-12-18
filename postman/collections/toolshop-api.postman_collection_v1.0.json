@@ -1,0 +1,878 @@
+{
+  "info": {
+    "_postman_id": "6505c7d9-16ef-4062-b056-82a8563d26ab",
+    "name": "toolshop-api",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "21597306",
+    "_collection_link": "https://go.postman.co/collection/21597306-6505c7d9-16ef-4062-b056-82a8563d26ab?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Registration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"user data from response equals user`s data from request\", () => {",
+                  "    pm.expect(body.first_name).to.eql(pm.collectionVariables.get(\"uFirstName\"));",
+                  "    pm.expect(body.last_name).to.eql(pm.collectionVariables.get(\"uLastName\"));",
+                  "    pm.expect(body.phone).to.eql(pm.collectionVariables.get(\"uPhone\"));",
+                  "    pm.expect(body.email).to.eql(pm.collectionVariables.get(\"uEmail\"));",
+                  "    pm.expect(body.dob).to.eql(pm.collectionVariables.get(\"uDateOfBirthsday\"));",
+                  "    pm.expect(body.address.street).to.eql(pm.collectionVariables.get(\"uStreet\"));",
+                  "    pm.expect(body.address.house_number).to.eql(pm.collectionVariables.get(\"uHouseNumber\"));",
+                  "    pm.expect(body.address.city).to.eql(pm.collectionVariables.get(\"uCity\"));",
+                  "    pm.expect(body.address.state).to.eql(pm.collectionVariables.get(\"uState\"));",
+                  "    pm.expect(body.address.country).to.eql(pm.collectionVariables.get(\"uCountry\"));",
+                  "    pm.expect(body.address.postal_code).to.eql(pm.collectionVariables.get(\"uPostalCode\"));",
+                  "});",
+                  "",
+                  "pm.test(\"created user has id\", () => {",
+                  "    pm.expect(body).to.have.property(\"id\");",
+                  "    pm.expect(body.id).to.be.a(\"string\").and.not.empty;",
+                  "})",
+                  "",
+                  "pm.test(\"created user has email\", () => {",
+                  "    pm.expect(body).to.have.property(\"email\");",
+                  "    pm.expect(body.email).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"uEmail\", `qa.${Date.now()}@example.com`);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "accept",
+                "value": "*/*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"{{uFirstName}}\",\n  \"last_name\": \"{{uLastName}}\",\n  \"address\": {\n    \"street\": \"{{uStreet}}\",\n    \"house_number\": \"{{uHouseNumber}}\",\n    \"city\": \"{{uCity}}\",\n    \"state\": \"{{uState}}\",\n    \"country\": \"{{uCountry}}\",\n    \"postal_code\": \"{{uPostalCode}}\"\n  },\n  \"phone\": \"{{uPhone}}\",\n  \"dob\": \"{{uDateOfBirthsday}}\",\n  \"password\": \"{{userPassword}}\",\n  \"email\": \"{{uEmail}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"access token exists\", () => {",
+                  "    pm.expect(body).to.have.property(\"access_token\");",
+                  "    pm.expect(body.access_token).to.be.a(\"string\").and.not.empty;",
+                  "})",
+                  "",
+                  "pm.test(\"token_type is Bearer\", () => {",
+                  "    pm.expect(body.token_type).to.eql(\"bearer\");",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200 && body.access_token) {",
+                  "    pm.environment.set(\"token\", body.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "accept",
+                "value": "*/*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{uEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
+            "description": "Generated from cURL: curl -X 'POST' \\\n  'https://api.practicesoftwaretesting.com/users/login' \\\n  -H 'accept: */*' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"email\": \"customer@practicesoftwaretesting.com\",\n  \"password\": \"welcome01\"\n}'"
+          },
+          "response": []
+        },
+        {
+          "name": "GetUserInfo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"Status code is 200\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"name is Ivan, last name is Ivanov\", () => {",
+                  "    pm.expect(body.first_name).to.eql(pm.collectionVariables.get(\"uFirstName\"));",
+                  "    pm.expect(body.last_name).to.eql((pm.collectionVariables.get(\"uLastName\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "accept",
+                "value": "*/*"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "description": "Generated from cURL: curl -X 'GET' \\\n  'https://api.practicesoftwaretesting.com/users/me' \\\n  -H 'accept: */*'"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "GetProducts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const product = body.data.find(p => p.in_stock && !p.is_rental);",
+                  "",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"response body is not empty\", () => {",
+                  "    pm.expect(body).is.not.empty;",
+                  "}) ",
+                  "",
+                  "pm.test(\"response body contains data\", () => {",
+                  "    pm.expect(body.data[1].name).is.not.empty;",
+                  "});",
+                  "",
+                  "pm.expect(product).to.exist;",
+                  "",
+                  "",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "accept",
+                "value": "*/*"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "description": "Generated from cURL: curl -X 'GET' \\\n  'https://api.practicesoftwaretesting.com/products' \\\n  -H 'accept: */*'"
+          },
+          "response": []
+        },
+        {
+          "name": "AddProductIdToCollection",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"response body is not empty\", () => {",
+                  "    pm.expect(body).is.not.empty;",
+                  "}) ",
+                  "",
+                  "pm.test(\"response body contains data\", () => {",
+                  "    console.log(\"body.data[1].name: \", body.data[1].name);",
+                  "    pm.expect(body.data[1].name).is.not.empty;",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200 && body.data.length > 0) {",
+                  "    pm.collectionVariables.set(\"productId\", body.data[1].id);",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "accept",
+                "value": "*/*"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "description": "Generated from cURL: curl -X 'GET' \\\n  'https://api.practicesoftwaretesting.com/products' \\\n  -H 'accept: */*'"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cart",
+      "item": [
+        {
+          "name": "CreateNewCart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Response body contains id\", function () {",
+                  "    pm.expect(body.id).is.not.empty;",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201 && body.id) {",
+                  "    pm.collectionVariables.set(\"cartId\", body.id)",
+                  "}",
+                  "",
+                  "",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "accept",
+                "value": "*/*"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/carts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "carts"
+              ]
+            },
+            "description": "Generated from cURL: curl -X 'POST' \\\n  'https://api.practicesoftwaretesting.com/carts' \\\n  -H 'accept: */*' \\\n  -d ''"
+          },
+          "response": []
+        },
+        {
+          "name": "GetCartById",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"card id equals {{cartId}}\", () => {",
+                  "    pm.expect(body.id).to.eql(pm.collectionVariables.get(\"cartId\"));",
+                  "})",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "accept",
+                "value": "*/*"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/carts/{{cartId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "carts",
+                "{{cartId}}"
+              ]
+            },
+            "description": "Generated from cURL: curl -X 'GET' \\\n  'https://api.practicesoftwaretesting.com/carts/01m9xc1ke57kx06mrc7dkmtc39' \\\n  -H 'accept: */*'"
+          },
+          "response": []
+        },
+        {
+          "name": "AddItemToCart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"result is 'item added or updated'\", () => {",
+                  "    pm.expect(body.result).is.eql(\"item added or updated\");",
+                  "})"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "accept",
+                "value": "*/*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{productId}}\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/carts/{{cartId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "carts",
+                "{{cartId}}"
+              ]
+            },
+            "description": "Generated from cURL: curl -X 'POST' \\\n  'https://api.practicesoftwaretesting.com/carts/1' \\\n  -H 'accept: */*' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"product_id\": \"01HHJC7RERZ0M3VDGS6X9HM33A\",\n  \"quantity\": 1\n}'"
+          },
+          "response": []
+        },
+        {
+          "name": "ChangeProductsQuantityInCart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"result is 'item added or updated'\", () => {",
+                  "    pm.expect(body.result).is.eql(\"item added or updated\");",
+                  "})"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "accept",
+                "value": "*/*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{productId}}\",\n  \"quantity\": {{quantityOfProductsToChange}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://api.practicesoftwaretesting.com/carts/{{cartId}}/product/quantity",
+              "protocol": "https",
+              "host": [
+                "api",
+                "practicesoftwaretesting",
+                "com"
+              ],
+              "path": [
+                "carts",
+                "{{cartId}}",
+                "product",
+                "quantity"
+              ]
+            },
+            "description": "Generated from cURL: curl -X 'PUT' \\\n  'https://api.practicesoftwaretesting.com/carts/01ma5cgfpmd68z9rc3sq15ven3/product/quantity' \\\n  -H 'accept: */*' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"product_id\": \"01MA5BVG4998VK22W01PSYMW9K\",\n  \"quantity\": 2\n}'"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Invoices",
+      "item": [
+        {
+          "name": "CreateInvoice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"billing_street is correct\", () => {",
+                  "    pm.expect(body.billing_street).to.eql(pm.collectionVariables.get(\"street\"));",
+                  "});",
+                  "",
+                  "pm.test(\"invoice number starts with INV\", () => {",
+                  "    pm.expect(body.invoice_number).to.match(/^INV/);",
+                  "})",
+                  "",
+                  "if (pm.response.code === 201 && body.id) {",
+                  "    pm.collectionVariables.set(\"invoiceId\", body.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "accept",
+                "value": "*/*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billing_street\": \"{{street}}\",\n  \"billing_city\": \"{{city}}\",\n  \"billing_state\": \"{{uState}}\",\n  \"billing_country\": \"{{uCountry}}\",\n  \"billing_postal_code\": \"{{uPostalCode}}\",\n  \"payment_method\": \"{{paymentGiftCard}}\",\n  \"cart_id\": \"{{cartId}}\",\n  \"payment_details\": {\n    \"gift_card_number\": \"{{giftCardNumber}}\",\n    \"validation_code\": \"{{giftSecureCode}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/invoices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices"
+              ]
+            },
+            "description": "Generated from cURL: curl -X 'POST' \\\n  'https://api.practicesoftwaretesting.com/invoices' \\\n  -H 'accept: */*' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"billing_street\": \"string\",\n  \"billing_city\": \"string\",\n  \"billing_state\": \"string\",\n  \"billing_country\": \"string\",\n  \"billing_postal_code\": \"string\",\n  \"payment_method\": \"bank-transfer\",\n  \"cart_id\": \"string\",\n  \"payment_details\": {\n    \"bank_name\": \"string\",\n    \"account_name\": \"string\",\n    \"account_number\": \"string\"\n  }\n}'"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Negative",
+      "item": [
+        {
+          "name": "LoginError",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"response error is Unauthorized\", () => {",
+                  "    pm.expect(pm.response.json().error).equal(\"Unauthorized\");",
+                  "})",
+                  "",
+                  "pm.test(\"response does not contain access_token\", () => {",
+                  "    pm.expect(pm.response.json()).to.not.have.property(\"access_token\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "accept",
+                "value": "*/*"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"indalidEmail@test.com\",\n  \"password\": \"pass\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
+            "description": "Generated from cURL: curl -X 'POST' \\\n  'https://api.practicesoftwaretesting.com/users/login' \\\n  -H 'accept: */*' \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n  \"email\": \"customer@practicesoftwaretesting.com\",\n  \"password\": \"welcome01\"\n}'"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"message is 'Successfully logged out'\", () => {",
+              "    pm.expect(pm.response.json().message).to.eql(\"Successfully logged out\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "accept",
+            "value": "*/*"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/users/logout",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "users",
+            "logout"
+          ]
+        },
+        "description": "Generated from cURL: curl -X 'GET' \\\n  'https://api.practicesoftwaretesting.com/users/logout' \\\n  -H 'accept: */*'"
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "street",
+      "value": "Тарасова Street"
+    },
+    {
+      "key": "city",
+      "value": "Шаховская"
+    },
+    {
+      "key": "giftCardNumber",
+      "value": "1111111111111111"
+    },
+    {
+      "key": "giftSecureCode",
+      "value": "1111"
+    },
+    {
+      "key": "cartId",
+      "value": ""
+    },
+    {
+      "key": "invoiceId",
+      "value": ""
+    },
+    {
+      "key": "uFirstName",
+      "value": "Ivan"
+    },
+    {
+      "key": "uLastName",
+      "value": "Ivanov"
+    },
+    {
+      "key": "uStreet",
+      "value": "Lenina str."
+    },
+    {
+      "key": "uHouseNumber",
+      "value": "12"
+    },
+    {
+      "key": "uCity",
+      "value": "N. Novgorod"
+    },
+    {
+      "key": "uCountry",
+      "value": "RU"
+    },
+    {
+      "key": "uPostalCode",
+      "value": "603003"
+    },
+    {
+      "key": "uPhone",
+      "value": "0987654321"
+    },
+    {
+      "key": "uDateOfBirthsday",
+      "value": "1970-01-01"
+    },
+    {
+      "key": "uEmail",
+      "value": ""
+    },
+    {
+      "key": "uState",
+      "value": "N. Nov. obl."
+    },
+    {
+      "key": "quantityOfProductsToChange",
+      "value": "2"
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "paymentGiftCard",
+      "value": "gift-card"
+    }
+  ]
+}
