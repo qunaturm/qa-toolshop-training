@@ -1,0 +1,71 @@
+### Gradle ###
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+.kotlin
+
+### IntelliJ IDEA ###
+.idea
+.idea/modules.qa.toolshop.api.xml
+.idea/jarRepositories.qa.toolshop.api.xml
+.idea/compiler.qa.toolshop.api.xml
+.idea/libraries/
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### OS ###
+.DS_Store
+Thumbs.db
+
+# Test output and reports
+allure-results/
+allure-report/
+test-output/
+logs/
+screenshots/
+downloads/
+*.log
+*.har
+*.crdownload
+
+# Local config and secrets
+.env
+.env.*
+!.env.example
+local.properties
+src/test/resources/local.properties
+*.pem
+*.key
+
+# Local DB artifacts
+local/
+*.dump
+*.sql.gz
