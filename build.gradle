@@ -21,6 +21,7 @@ dependencies {
     testImplementation 'org.assertj:assertj-core:3.27.7'
     testImplementation 'com.mysql:mysql-connector-j:26.10.0'
     testImplementation 'ch.qos.logback:logback-classic:1.6.10'
+    testImplementation 'io.rest-assured:json-path-gpath:7.0.1'
 }
 
 tasks.named('test') {
