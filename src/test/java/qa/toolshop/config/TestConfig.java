@@ -11,6 +11,10 @@ public final class TestConfig {
         return url;
     }
 
+    public static String apiLocalUrl() {
+        return getEnvOrDefault("LOCAL_API_URL", "http://localhost:8091");
+    }
+
     public static String dbUrl() {
         return getEnvOrDefault("DB_URL", "jdbc:mysql://localhost:3306/toolshop");
     }

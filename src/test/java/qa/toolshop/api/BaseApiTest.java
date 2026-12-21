@@ -9,7 +9,11 @@ import qa.toolshop.config.TestConfig;
 public abstract class BaseApiTest {
     @BeforeClass (alwaysRun = true)
     public void setUpApi() {
-        RestAssured.baseURI = TestConfig.apiBaseUrl();
+        RestAssured.baseURI = apiBaseUrl();
+    }
+
+    protected String apiBaseUrl() {
+        return TestConfig.apiBaseUrl();
     }
 
     protected RequestSpecification api() {
