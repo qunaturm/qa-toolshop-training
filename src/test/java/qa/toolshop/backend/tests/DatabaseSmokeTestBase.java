@@ -1,7 +1,7 @@
 package qa.toolshop.backend.tests;
 
 import org.testng.annotations.Test;
-import qa.toolshop.api.BaseApiTest;
+import qa.toolshop.backend.LocalApiTestBase;
 import qa.toolshop.backend.db.DbClient;
 
 import java.sql.Connection;
@@ -9,7 +9,7 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class DatabaseSmokeTest extends BaseApiTest {
+public class DatabaseSmokeTestBase extends LocalApiTestBase {
 
     @Test
     public void DatabaseIsAccessible() throws Exception {

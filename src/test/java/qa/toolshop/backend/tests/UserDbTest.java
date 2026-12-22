@@ -2,45 +2,41 @@ package qa.toolshop.backend.tests;
 
 import io.qameta.allure.Description;
 import io.restassured.response.Response;
-import org.testng.annotations.BeforeClass;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
-import qa.toolshop.api.BaseApiTest;
+import qa.toolshop.backend.LocalApiTestBase;
 import qa.toolshop.backend.db.DbClient;
-import qa.toolshop.config.TestConfig;
 import qa.toolshop.data.UserTestData;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.Statement;
 import java.util.Map;
-
-import org.testng.annotations.AfterMethod;
-import org.testng.annotations.BeforeMethod;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class UserDbTest extends BaseApiTest {
+public class UserDbTest extends LocalApiTestBase {
 
-    private static String createdEmail;
+    private String createdEmail;
 
     @BeforeMethod
     public void resetEmailValue() {
         createdEmail = null;
     }
 
-    @AfterMethod
+    @AfterMethod(alwaysRun = true)
     public void deleteCreatedUser() throws Exception {
         if (createdEmail == null || createdEmail.isBlank()) {
             return;
         }
 
         try (Connection connection = DbClient.getConnection();
-        PreparedStatement statement = connection.prepareStatement(
+            PreparedStatement statement = connection.prepareStatement(
                 "DELETE FROM users WHERE email = ?")) {
-            statement.setString(1, createdEmail);
-            statement.executeQuery();
-        }
+                statement.setString(1, createdEmail);
+                statement.executeUpdate();
+            }
     }
 
     private static final String SELECT_USER_BY_EMAIL = """
@@ -52,12 +48,7 @@ public class UserDbTest extends BaseApiTest {
     @Test
     @Description("User was registered by API and record stores in local DB")
     public void registeredUserShouldBeExistInDb() throws Exception {
-
         // Arrange
-        assertThat(TestConfig.apiBaseUrl())
-                .as("DB tests use local API")
-                .isEqualTo("http://localhost:8091");
-
         Map<String, Object> user = UserTestData.newUser();
         String email = user.get("email").toString();
         createdEmail = email;
@@ -98,10 +89,6 @@ public class UserDbTest extends BaseApiTest {
     @Description("User was registered by API and record stores in local DB. 2 failed login attempts")
     public void failedLoginAttemptsResetsAfterLogin() throws Exception {
         // Arrange
-        assertThat(TestConfig.apiBaseUrl())
-                .as("DB tests use local API")
-                .isEqualTo("http://localhost:8091");
-
         Map<String, Object> user = UserTestData.newUser();
         String email = user.get("email").toString();
         createdEmail = email;
