@@ -1,6 +1,7 @@
 package qa.toolshop.api.tests;
 
 import io.qameta.allure.Description;
+import io.qameta.allure.TmsLink;
 import io.restassured.response.Response;
 import org.testng.annotations.Test;
 import qa.toolshop.api.BaseApiTest;
@@ -15,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class UserApiTest extends BaseApiTest {
 
     @Test
+    @TmsLink("API-AUTH-001")
     @Description("smoke: registration --> login --> get user`s profile info")
     public void userRegisterSuccessfullyAndGetUserProfile() {
         // Arrange 1: create unic user
@@ -62,6 +64,7 @@ public class UserApiTest extends BaseApiTest {
     }
 
     @Test
+    @TmsLink("API-AUTH-002")
     public void getUserInfoWithoutTokenReturns401() {
         // Act
         Response response = api()
@@ -75,6 +78,7 @@ public class UserApiTest extends BaseApiTest {
     }
 
     @Test
+    @TmsLink("API-AUTH-005")
     public void registrationWithForbiddenAgeYounger18Returns422() {
         // Arrange
         Map<String, Object> user = UserTestData.newUser();
@@ -94,6 +98,7 @@ public class UserApiTest extends BaseApiTest {
     }
 
     @Test
+    @TmsLink("API-AUTH-003")
     public void loginWithWrongPasswordReturns401() {
         // Arrange
         Map<String, Object> user = UserTestData.newUser();
@@ -120,6 +125,7 @@ public class UserApiTest extends BaseApiTest {
     }
 
     @Test
+    @TmsLink("API-AUTH-004")
     public void loginWithUppercaseEmailReturns200() {
         // Arrange
         Map<String, Object> user = UserTestData.newUser();
@@ -145,6 +151,7 @@ public class UserApiTest extends BaseApiTest {
     }
 
     @Test
+    @TmsLink("API-AUTH-006")
     public void loginWithUnknownEmailReturns401() {
         // Arrange
         Map<String, Object> user = UserTestData.newUser();
@@ -165,6 +172,7 @@ public class UserApiTest extends BaseApiTest {
     }
 
     @Test
+    @TmsLink("API-AUTH-007")
     public void registrationWithEmptyBodyReturn422() {
         // Act
         Response response = api()
@@ -176,6 +184,7 @@ public class UserApiTest extends BaseApiTest {
     }
 
     @Test
+    @TmsLink("API-AUTH-008")
     public void loginWithEmptyBodyReturn401() {
         // Act
         Response response = api()
