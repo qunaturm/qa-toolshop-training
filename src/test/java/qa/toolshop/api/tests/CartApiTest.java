@@ -23,6 +23,7 @@ public class CartApiTest extends BaseApiTest {
         createdCartId = null;
     }
 
+    //region Positive tests
     @Test
     @TmsLink("API-CART-001")
     public void createCart() {
@@ -42,17 +43,8 @@ public class CartApiTest extends BaseApiTest {
     @TmsLink("API-CART-002")
     public void addItemToCart() {
         // Arrange
-        Response products = api()
-                .get("/products");
-
-        assertThat(products.statusCode())
-                .as("Get products response is: %s", products.asString())
-                .isEqualTo(200);
-        assertThat(products.jsonPath().getList("data")).isNotEmpty();
-
-        String productId = products.jsonPath().getList("data.id").getFirst().toString();
+        String productId = getSomeProductId();
         int productQuantity = 3;
-        assertThat(productId).isNotBlank();
 
         Response createCartResponse = cartApi.createCart();
         assertThat(createCartResponse.statusCode())
@@ -69,11 +61,15 @@ public class CartApiTest extends BaseApiTest {
                 .as("Add item response is: %s", addItemResponse.asString())
                 .isEqualTo(200);
 
+        assertThat(addItemResponse.jsonPath().getString("result"))
+                .isEqualTo("item added or updated");
+
         // Assert
         Response getCartResponse = cartApi.getCart(createdCartId);
 
         assertThat(getCartResponse.statusCode())
                 .isEqualTo(200);
+
         assertThat(getCartResponse.jsonPath().getString("id")).isEqualTo(createdCartId);
         assertThat(getCartResponse.jsonPath().getList("cart_items")).hasSize(1);
         assertThat(getCartResponse.jsonPath().getString("cart_items[0].product_id")).isEqualTo(productId);
@@ -84,17 +80,8 @@ public class CartApiTest extends BaseApiTest {
     @TmsLink("API-CART-003")
     public void addSameItemToCartIncreasesItsQuantity() {
         // Arrange
-        Response products = api()
-                .get("/products");
-
-        assertThat(products.statusCode())
-                .as("Get products response is: %s", products.asString())
-                .isEqualTo(200);
-        assertThat(products.jsonPath().getList("data")).isNotEmpty();
-
-        String productId = products.jsonPath().getList("data.id").getFirst().toString();
+        String productId = getSomeProductId();
         int productQuantity = 3;
-        assertThat(productId).isNotBlank();
 
         Response createCartResponse = cartApi.createCart();
         assertThat(createCartResponse.statusCode())
@@ -117,6 +104,7 @@ public class CartApiTest extends BaseApiTest {
 
         assertThat(getCartResponse.statusCode())
                 .isEqualTo(200);
+
         assertThat(getCartResponse.jsonPath().getString("id")).isEqualTo(createdCartId);
         assertThat(getCartResponse.jsonPath().getList("cart_items")).hasSize(1);
         assertThat(getCartResponse.jsonPath().getString("cart_items[0].product_id")).isEqualTo(productId);
@@ -127,36 +115,14 @@ public class CartApiTest extends BaseApiTest {
     @TmsLink("API-CART-004")
     public void changeItemQuantityInCart() {
         // Arrange
-        Response products = api()
-                .get("/products");
-
-        assertThat(products.statusCode())
-                .as("Get products response is: %s", products.asString())
-                .isEqualTo(200);
-        assertThat(products.jsonPath().getList("data")).isNotEmpty();
-
-        String productId = products.jsonPath().getList("data.id").getFirst().toString();
+        String productId = getSomeProductId();
         int productQuantity = 3;
-        assertThat(productId).isNotBlank();
-
-        Response createCartResponse = cartApi.createCart();
-        assertThat(createCartResponse.statusCode())
-                .as("Create response is: %s", createCartResponse.asString())
-                .isEqualTo(201);
-
-        assertThat(createCartResponse.jsonPath().getString("id")).isNotBlank();
-        createdCartId = createCartResponse.jsonPath().getString("id");
-
-        Response addItemResponse = cartApi.addItem(createdCartId, productId, productQuantity);
-
-        assertThat(addItemResponse.statusCode())
-                .as("Add item response is: %s", addItemResponse.asString())
-                .isEqualTo(200);
+        String cartId = createCartWithItem(productId, productQuantity);
 
         // Act
         int changedProductQuantity = 5;
 
-        Response responseChangeItemQuantity = cartApi.updateQuantity(createdCartId, productId, changedProductQuantity);
+        Response responseChangeItemQuantity = cartApi.updateQuantity(cartId, productId, changedProductQuantity);
 
         assertThat(responseChangeItemQuantity.statusCode())
                 .as("Change item quantity response is: %s", responseChangeItemQuantity.asString())
@@ -164,13 +130,13 @@ public class CartApiTest extends BaseApiTest {
         assertThat(responseChangeItemQuantity.jsonPath().getString("result")).isEqualTo("item added or updated");
 
         // Assert
-        Response getCartResponse = cartApi.getCart(createdCartId);
+        Response getCartResponse = cartApi.getCart(cartId);
 
         assertThat(getCartResponse.statusCode())
                 .as("Get cart response is: %s", getCartResponse.asString())
                 .isEqualTo(200);
 
-        assertThat(getCartResponse.jsonPath().getString("id")).isEqualTo(createdCartId);
+        assertThat(getCartResponse.jsonPath().getString("id")).isEqualTo(cartId);
         assertThat(getCartResponse.jsonPath().getList("cart_items")).hasSize(1);
         assertThat(getCartResponse.jsonPath().getString("cart_items[0].product_id")).isEqualTo(productId);
         assertThat(getCartResponse.jsonPath().getInt("cart_items[0].quantity")).isEqualTo(changedProductQuantity);
@@ -180,47 +146,67 @@ public class CartApiTest extends BaseApiTest {
     @TmsLink("API-CART-005")
     public void deleteItemFromCart() {
         // Arrange
-        Response products = api()
-                .get("/products");
-
-        assertThat(products.statusCode())
-                .as("Get products response is: %s", products.asString())
-                .isEqualTo(200);
-        assertThat(products.jsonPath().getList("data")).isNotEmpty();
-
-        String productId = products.jsonPath().getList("data.id").getFirst().toString();
+        String productId = getSomeProductId();
         int productQuantity = 2;
-        assertThat(productId).isNotBlank();
+        String cartId = createCartWithItem(productId, productQuantity);
 
-        Response createCartResponse = cartApi.createCart();
-        assertThat(createCartResponse.statusCode())
-                .as("Create response is: %s", createCartResponse.asString())
-                .isEqualTo(201);
-
-        assertThat(createCartResponse.jsonPath().getString("id")).isNotBlank();
-        createdCartId = createCartResponse.jsonPath().getString("id");
-
-        Response addItemResponse = cartApi.addItem(createdCartId, productId, productQuantity);
-
-        assertThat(addItemResponse.statusCode())
-                .as("Add item response is: %s", addItemResponse.asString())
-                .isEqualTo(200);
         // Act
-        Response deleteResponse = cartApi.deleteItem(createdCartId, productId);
+        Response deleteResponse = cartApi.deleteItem(cartId, productId);
 
         assertThat(deleteResponse.statusCode())
                 .as("Delete response is: %s", deleteResponse.asString())
                 .isEqualTo(204);
 
         // Assert
-        Response getCartResponse = cartApi.getCart(createdCartId);
+        Response getCartResponse = cartApi.getCart(cartId);
 
         assertThat(getCartResponse.statusCode())
                 .as("Get cart response is: %s", getCartResponse.asString())
                 .isEqualTo(200);
 
-        assertThat(getCartResponse.jsonPath().getString("id")).isEqualTo(createdCartId);
-        assertThat(getCartResponse.jsonPath().getList("cart_items")).hasSize(0);
+        assertThat(getCartResponse.jsonPath().getString("id")).isEqualTo(cartId);
+        assertThat(getCartResponse.jsonPath().getList("cart_items")).isEmpty();
     }
+    //endregion
+
+    //region Helpers
+    private String getSomeProductId() {
+        Response products = api()
+                .get("/products");
+
+        assertThat(products.statusCode())
+                .as("Get products response is: %s", products.asString())
+                .isEqualTo(200);
+
+        assertThat(products.jsonPath().getList("data")).isNotEmpty();
+        assertThat(products.jsonPath().getList("data.id").getFirst().toString()).isNotBlank();
+
+        return products.jsonPath().getList("data.id").getFirst().toString();
+    }
+
+    private String createCartWithItem(String productId, int productQuantity) {
+        Response createCartResponse = cartApi.createCart();
+
+        assertThat(createCartResponse.statusCode())
+                .as("Create cart response: %s", createCartResponse.asString())
+                .isEqualTo(201);
+
+        String cartId = createCartResponse.jsonPath().getString("id");
+        assertThat(cartId).isNotBlank();
+
+        createdCartId = cartId;
+
+        Response addItemResponse = cartApi.addItem(cartId, productId, productQuantity);
+
+        assertThat(addItemResponse.statusCode())
+                .as("Add item response: %s", addItemResponse.asString())
+                .isEqualTo(200);
+
+        assertThat(addItemResponse.jsonPath().getString("result"))
+                .isEqualTo("item added or updated");
+
+        return cartId;
+    }
+    //endregion
 
 }
