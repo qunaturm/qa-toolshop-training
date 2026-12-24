@@ -7,10 +7,18 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   api-tests:
-    name: Run API Test Suite
+    name: API tests (public stand)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -31,11 +39,15 @@ jobs:
           API_BASE_URL: https://api.practicesoftwaretesting.com
         run: ./gradlew test --tests "qa.toolshop.api.tests.*" --info
 
+      - name: Write test summary
+        if: always()
+        run: python3 scripts/test_summary.py >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload Gradle Test Report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gradle-test-report
+          name: gradle-test-report-api
           path: build/reports/tests/test/
           retention-days: 14
 
@@ -43,6 +55,81 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: allure-results
+          name: allure-results-api
           path: build/allure-results/
           retention-days: 14
+
+  db-tests:
+    name: DB tests (Docker Toolshop stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      LOCAL_API_URL: http://localhost:8091
+      DB_URL: "jdbc:mysql://localhost:3306/toolshop"
+      DB_USER: root
+      DB_PASSWORD: root
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+          cache: 'gradle'
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Start Toolshop test stack in Docker
+        run: docker compose -f docker-compose.test.yml up -d --wait
+
+      - name: Prepare test database
+        run: docker compose -f docker-compose.test.yml exec -T laravel-api php artisan migrate:fresh --seed --force
+
+      - name: Wait for local API
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS "$LOCAL_API_URL/status" > /dev/null; then
+              echo "Local API is ready"
+              exit 0
+            fi
+            echo "Attempt $attempt/30: API is not ready yet, waiting 2s..."
+            sleep 2
+          done
+          echo "Local API did not become ready in time"
+          exit 1
+
+      - name: Run DB Tests
+        run: ./gradlew test --tests "qa.toolshop.backend.tests.*" --info
+
+      - name: Write test summary
+        if: always()
+        run: python3 scripts/test_summary.py >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Gradle Test Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-test-report-db
+          path: build/reports/tests/test/
+          retention-days: 14
+
+      - name: Upload Allure Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-db
+          path: build/allure-results/
+          retention-days: 14
+
+      - name: Show Docker logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.test.yml logs --no-color
+
+      - name: Stop Docker test stack
+        if: always()
+        run: docker compose -f docker-compose.test.yml down -v --remove-orphans

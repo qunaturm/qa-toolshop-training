@@ -1,0 +1,45 @@
+# Чистый тестовый стенд Toolshop для backend/DB-тестов.
+# Поднимает MariaDB, Laravel API и nginx-прокси перед API.
+#
+# Запуск:            docker compose -f docker-compose.test.yml up -d --wait
+# Миграции + данные: docker compose -f docker-compose.test.yml exec -T laravel-api php artisan migrate:fresh --seed --force
+# Остановка:         docker compose -f docker-compose.test.yml down -v
+name: qa-toolshop-test
+
+services:
+  mariadb:
+    image: yobasystems/alpine-mariadb:10.6.11
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: user
+      MYSQL_PASSWORD: root
+      MYSQL_DATABASE: toolshop
+    ports:
+      - "${TOOLSHOP_DB_PORT:-3306}:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-proot", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  laravel-api:
+    image: testsmith/practice-software-testing-sprint5-api:2.5
+    environment:
+      PHP_OPCACHE_VALIDATE_TIMESTAMPS: "1"
+      DB_HOST: mariadb
+      DB_PORT: "3306"
+      host: localhost
+      DISABLE_LOGGING: "true"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  web:
+    image: nginx:1.27-alpine
+    ports:
+      - "${TOOLSHOP_API_PORT:-8091}:80"
+    volumes:
+      - ./docker/nginx/test.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - laravel-api
