@@ -3,21 +3,21 @@ package qa.toolshop.api.tests;
 import io.restassured.response.Response;
 import org.testng.annotations.Test;
 import qa.toolshop.api.BaseApiTest;
+import qa.toolshop.api.ProductApi;
 
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public class ProductsApiTest extends BaseApiTest {
+public class ProductApiTest extends BaseApiTest {
+
+    private final ProductApi productApi = new ProductApi(this::api);
 
     //region Positive tests
-
     @Test
     public void productsShouldReturnNotEmptyList() {
         // Act
-        Response response = api()
-                .when()
-                .get("/products");
+        Response response = productApi.getProducts();
 
         // Assert
         assertThat(response.statusCode())
@@ -38,9 +38,7 @@ public class ProductsApiTest extends BaseApiTest {
     @Test
     public void getProductByIdReturns200() {
         // Arrange
-        Response response = api()
-                .when()
-                .get("/products");
+        Response response = productApi.getProducts();
 
         assertThat(response.statusCode()).isEqualTo(200);
 
@@ -50,9 +48,7 @@ public class ProductsApiTest extends BaseApiTest {
         assertThat(productId).isNotBlank();
 
         // Act
-        Response prodByIdResp = api()
-                .pathParam("id", productId)
-                .get("/products/{id}");
+        Response prodByIdResp = productApi.getProductById(productId);
 
         // Assert
         assertThat(prodByIdResp.statusCode())
@@ -67,28 +63,17 @@ public class ProductsApiTest extends BaseApiTest {
     @Test
     public void searchProductsByBrand() {
         // Arrange
-        Response brandsResponse = api()
-                .get("/brands");
-
-        assertThat(brandsResponse.statusCode())
-                .as("Search by brand response: %s", brandsResponse.asString())
-                .isEqualTo(200);
-        assertThat(brandsResponse.jsonPath().getList("id")).isNotEmpty();
-
-        String brandId = brandsResponse.jsonPath().getList("id").getFirst().toString();
-        assertThat(brandId).isNotBlank();
+        String brandId = getBrandId();
 
         // Act
-        Response searchResponse = api()
-                .param("by_brand", brandId)
-                .get("/products");
+        Response filterResponse = productApi.filterProductsByBrand(brandId);
 
         // Assert
-        assertThat(searchResponse.statusCode())
-                .as("Search response: %s", searchResponse.asString())
+        assertThat(filterResponse.statusCode())
+                .as("Search response: %s", filterResponse.asString())
                 .isEqualTo(200);
 
-        List<Map<String, Object>> products = searchResponse.jsonPath().getList("data");
+        List<Map<String, Object>> products = filterResponse.jsonPath().getList("data");
         assertThat(products).isNotEmpty();
 
         Map<String, Object> product = products.getFirst();
@@ -98,7 +83,6 @@ public class ProductsApiTest extends BaseApiTest {
 
         for (Map<String, Object> p : products) {
             if (p.get("brand") instanceof Map<?,?> brand) {
-                System.out.println("p id: " + p.get("id") + ", p brand: " + p.get("brand"));
                 assertThat(brand.get("id").toString()).isEqualTo(brandId);
             } else {
                 throw new AssertionError("brand is not an object: " + p.get("brand"));
@@ -109,22 +93,10 @@ public class ProductsApiTest extends BaseApiTest {
     @Test
     public void getProductByCategory() {
         // Arrange
-        Response categories = api()
-                .get("/categories/tree");
-
-        assertThat(categories.statusCode())
-                .as("Get categories response: %s", categories.asString())
-                .isEqualTo(200);
-
-        List<String> subcategoryIdList = categories.jsonPath().getList("[0].sub_categories.id");
-        assertThat(subcategoryIdList).isNotEmpty();
-        String subcategoryId = subcategoryIdList.getFirst();
-        assertThat(subcategoryId).isNotBlank();
+        String subcategoryId = getCategoryId();
 
         // Act
-        Response searchResponse = api()
-                .param("by_category", subcategoryId)
-                .get("/products");
+        Response searchResponse = productApi.filterProductsByCategory(subcategoryId);
 
         // Assert
         assertThat(searchResponse.statusCode())
@@ -139,7 +111,6 @@ public class ProductsApiTest extends BaseApiTest {
 
         for (Map<String, Object> p : products) {
             if (p.get("category") instanceof Map<?,?> category) {
-                System.out.println("p id: " + p.get("id") + ", p name: " + p.get("name") + ", p category: " + p.get("category"));
                 assertThat(category.get("id").toString()).isEqualTo(subcategoryId);
             } else {
                 throw new AssertionError("category is not an object: " + p.get("category"));
@@ -150,9 +121,7 @@ public class ProductsApiTest extends BaseApiTest {
     @Test
     public void sortProductsByPriceAsc() {
         // Act
-        Response sortResponse = api()
-                .param("sort", "price,asc")
-                .get("/products");
+        Response sortResponse = productApi.sortProductsByPriceAsc();
 
         // Assert
         assertThat(sortResponse.statusCode())
@@ -179,9 +148,7 @@ public class ProductsApiTest extends BaseApiTest {
     @Test
     public void sortProductsByPriceDesc() {
         // Act
-        Response sortResponse = api()
-                .param("sort", "price,desc")
-                .get("/products");
+        Response sortResponse = productApi.sortProductsByPriceDesc();
 
         // Assert
         assertThat(sortResponse.statusCode())
@@ -208,9 +175,7 @@ public class ProductsApiTest extends BaseApiTest {
     @Test
     public void sortProductsByNameAsc() {
         // Act
-        Response sortResponse = api()
-                .param("sort", "name,asc")
-                .get("/products");
+        Response sortResponse = productApi.sortProductsByNameAsc();
 
         // Assert
         assertThat(sortResponse.statusCode())
@@ -230,9 +195,7 @@ public class ProductsApiTest extends BaseApiTest {
     @Test
     public void sortProductsByNameDesc() {
         // Act
-        Response sortResponse = api()
-                .param("sort", "name,desc")
-                .get("/products");
+        Response sortResponse = productApi.sortProductsByNameDesc();
 
         // Assert
         assertThat(sortResponse.statusCode())
@@ -253,17 +216,9 @@ public class ProductsApiTest extends BaseApiTest {
         // Arrange
         double minPrice = 10;
         double maxPrice = 30;
-        String betweenStr = String.format(
-                Locale.ROOT,
-                "price,%.2f,%.2f",
-                minPrice,
-                maxPrice
-        );
 
         // Act
-        Response filterResponse = api()
-                .param("between", betweenStr)
-                .get("/products");
+        Response filterResponse = productApi.filterProductsByPrice(minPrice, maxPrice);
 
         // Assert
         assertThat(filterResponse.statusCode())
@@ -279,14 +234,12 @@ public class ProductsApiTest extends BaseApiTest {
     }
 
     @Test
-    public void sortProductsByRent() {
+    public void filterProductsByRent() {
         // Arrange
         boolean isRental = true;
 
         // Act
-        Response filterResponse = api()
-                .param("is_rental", isRental)
-                .get("/products");
+        Response filterResponse = productApi.filterProductsByRent(isRental);
 
         // Assert
         assertThat(filterResponse.statusCode())
@@ -305,14 +258,12 @@ public class ProductsApiTest extends BaseApiTest {
 
     //region Negative tests
     @Test
-    public void getProductByUnknownReturns404() {
+    public void getProductByUnknownIdReturns404() {
         // Arrange
         String productId = "wrongId999";
 
         // Act
-        Response prodByIdResp = api()
-                .pathParam("id", productId)
-                .get("/products/{id}");
+        Response prodByIdResp = productApi.getProductById(productId);
 
         // Assert
         assertThat(prodByIdResp.statusCode())
@@ -320,6 +271,38 @@ public class ProductsApiTest extends BaseApiTest {
                 .isEqualTo(404);
         assertThat(prodByIdResp.jsonPath().getString("message")).isEqualTo("Requested item not found");
     }
+    //endregion
 
+    //region Helpers
+    private String getBrandId() {
+        Response brandsResponse = api()
+                .get("/brands");
+
+        assertThat(brandsResponse.statusCode())
+                .as("Search by brand response: %s", brandsResponse.asString())
+                .isEqualTo(200);
+        assertThat(brandsResponse.jsonPath().getList("id")).isNotEmpty();
+
+        String brandId = brandsResponse.jsonPath().getList("id").getFirst().toString();
+        assertThat(brandId).isNotBlank();
+
+        return brandId;
+    }
+
+    private String getCategoryId() {
+        Response categories = api()
+                .get("/categories/tree");
+
+        assertThat(categories.statusCode())
+                .as("Get categories response: %s", categories.asString())
+                .isEqualTo(200);
+
+        List<String> subcategoryIdList = categories.jsonPath().getList("[0].sub_categories.id");
+        assertThat(subcategoryIdList).isNotEmpty();
+        String subcategoryId = subcategoryIdList.getFirst();
+        assertThat(subcategoryId).isNotBlank();
+
+        return subcategoryId;
+    }
     //endregion
 }
