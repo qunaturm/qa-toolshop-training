@@ -1,3 +1,5 @@
+[![CI](https://github.com/qunaturm/qa-toolshop-training/actions/workflows/test.yml/badge.svg)](https://github.com/qunaturm/qa-toolshop-training/actions/workflows/test.yml)
+
 # QA Toolshop
 
 Учебный проект по автоматизации тестирования Toolshop: UI (Selenium), API (Rest Assured), backend/БД (JDBC), XML/XSD. Стенд — публичный демо-проект Practice Software Testing.
