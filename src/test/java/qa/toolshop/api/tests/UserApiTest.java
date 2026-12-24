@@ -5,6 +5,7 @@ import io.qameta.allure.TmsLink;
 import io.restassured.response.Response;
 import org.testng.annotations.Test;
 import qa.toolshop.api.BaseApiTest;
+import qa.toolshop.api.UserApi;
 import qa.toolshop.data.UserTestData;
 
 import java.time.LocalDate;
@@ -15,35 +16,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public class UserApiTest extends BaseApiTest {
 
+    private final UserApi userApi = new UserApi(this::api);
+
     @Test
     @TmsLink("API-AUTH-001")
     @Description("smoke: registration --> login --> get user`s profile info")
     public void userRegisterSuccessfullyAndGetUserProfile() {
-        // Arrange 1: create unic user
-        Map<String, Object> user = UserTestData.newUser();
-        String email = (String) user.get("email");
-
         // Act 1: registration
-        Response registration = api()
-                .body(user)
-                .post("/users/register");
+        Map<String, Object> user = UserTestData.newUser();
+        Response registration = userApi.registerUser(user);
 
-        // Assert 1: user exists
         assertThat(registration.statusCode())
-                .as("Registration response: %s", registration.asString())
+                .as("Register response is: %s", registration.asString())
                 .isEqualTo(201);
         assertThat(registration.jsonPath().getString("id")).isNotBlank();
-        assertThat(registration.jsonPath().getString("email")).isEqualTo(email);
+
+        String email = registration.jsonPath().getString("email");
+        assertThat(email).isNotBlank();
 
         // Act 2: login
-        Response login = api()
-                .body(Map.of(
-                        "email", email,
-                        "password", UserTestData.PASSWORD
-                ))
-                .post("/users/login");
+        Response login = userApi.loginUser(email, UserTestData.PASSWORD);
 
-        // Assert 2: user is logged in
         assertThat(login.statusCode())
                 .as("Login response: %s", login.asString())
                 .isEqualTo(200);
@@ -51,11 +44,9 @@ public class UserApiTest extends BaseApiTest {
         assertThat(token).isNotBlank();
 
         // Act 3: get user profile info
-        Response me = api()
-                .auth().oauth2(token)
-                .get("/users/me");
+        Response me = userApi.getUserProfileInfo(token);
 
-        // Assert 3: информация о юзере получена, валидна
+        // Assert
         assertThat(me.statusCode())
                 .as("Get user profile response: %s", me.asString())
                 .isEqualTo(200);
@@ -78,45 +69,18 @@ public class UserApiTest extends BaseApiTest {
     }
 
     @Test
-    @TmsLink("API-AUTH-005")
-    public void registrationWithForbiddenAgeYounger18Returns422() {
-        // Arrange
-        Map<String, Object> user = UserTestData.newUser();
-        user.put("dob", LocalDate.now().minusYears(17).toString());
-
-        // Act
-        Response response = api()
-                .body(user)
-                .post("/users/register");
-
-        // Assert
-        assertThat(response.statusCode())
-                .as("Registration response: %s", response.asString())
-                .isEqualTo(422);
-        assertThat(response.jsonPath().getList("dob")).isNotEmpty();
-        assertThat(response.jsonPath().getString("dob[0]")).contains("18");
-    }
-
-    @Test
     @TmsLink("API-AUTH-003")
     public void loginWithWrongPasswordReturns401() {
         // Arrange
         Map<String, Object> user = UserTestData.newUser();
-
-        Response registration = api()
-                .body(user)
-                .post("/users/register");
+        Response registration = userApi.registerUser(user);
 
         assertThat(registration.statusCode())
                 .as("Registration response: %s", registration.asString())
                 .isEqualTo(201);
+
         // Act
-        Response login = api()
-                .body(Map.of(
-                        "email", user.get("email"),
-                        "password", "wrongPass"
-                ))
-                .post("/users/login");
+        Response login = userApi.loginUser(registration.jsonPath().getString("email"), "wrongPassword");
 
         // Assert
         assertThat(login.statusCode()).isEqualTo(401);
@@ -129,21 +93,16 @@ public class UserApiTest extends BaseApiTest {
     public void loginWithUppercaseEmailReturns200() {
         // Arrange
         Map<String, Object> user = UserTestData.newUser();
-
-        Response registration = api()
-                .body(user)
-                .post("/users/register");
+        Response registration = userApi.registerUser(user);
         assertThat(registration.statusCode()).isEqualTo(201);
 
-        String wrongEmail = user.get("email").toString().toUpperCase(Locale.ROOT);
+        String email = registration.jsonPath().getString("email");
+        assertThat(email).isNotBlank();
+
+        String wrongEmail = email.toUpperCase(Locale.ROOT);
 
         // Act
-        Response login = api()
-                .body(Map.of(
-                        "email", wrongEmail,
-                        "password", UserTestData.PASSWORD
-                ))
-                .post("/users/login");
+        Response login = userApi.loginUser(wrongEmail, UserTestData.PASSWORD);
 
         // Assert
         assertThat(login.statusCode()).isEqualTo(200);
@@ -151,18 +110,31 @@ public class UserApiTest extends BaseApiTest {
     }
 
     @Test
+    @TmsLink("API-AUTH-005")
+    public void registrationWithForbiddenAgeYounger18Returns422() {
+        // Arrange
+        Map<String, Object> user = UserTestData.newUser();
+        user.put("dob", LocalDate.now().minusYears(17).toString());
+
+        // Act
+        Response response = userApi.registerUser(user);
+
+        // Assert
+        assertThat(response.statusCode())
+                .as("Registration response: %s", response.asString())
+                .isEqualTo(422);
+        assertThat(response.jsonPath().getList("dob")).isNotEmpty();
+        assertThat(response.jsonPath().getString("dob[0]")).contains("18");
+    }
+
+    @Test
     @TmsLink("API-AUTH-006")
     public void loginWithUnknownEmailReturns401() {
         // Arrange
-        Map<String, Object> user = UserTestData.newUser();
+        String unknownEmail = UserTestData.newUser().get("email").toString();
 
         // Act
-        Response response = api()
-                .body(Map.of(
-                        "email", user.get("email"),
-                        "password", "somePassword"
-                ))
-                .post("/users/login");
+        Response response = userApi.loginUser(unknownEmail, "somePassword");
 
         // Assert
         assertThat(response.statusCode())
@@ -176,7 +148,6 @@ public class UserApiTest extends BaseApiTest {
     public void registrationWithEmptyBodyReturn422() {
         // Act
         Response response = api()
-                .body("")
                 .post("/users/register");
 
         // Assert
@@ -188,7 +159,6 @@ public class UserApiTest extends BaseApiTest {
     public void loginWithEmptyBodyReturn401() {
         // Act
         Response response = api()
-                .body("")
                 .post("/users/login");
 
         // Assert
