@@ -2,7 +2,7 @@
 
 # QA Toolshop
 
-Учебный проект по автоматизации тестирования Toolshop (Practice Software Testing): API-тесты на Java + Rest Assured, JDBC-проверки базы данных, тест-дизайн и CI.
+Учебный проект по автоматизации тестирования Toolshop (Practice Software Testing): API-тесты на Java + Rest Assured, UI-тесты на Selenium, JDBC-проверки базы данных, тест-дизайн и CI.
 
 ## Что уже реализовано
 
@@ -18,8 +18,9 @@
 - **JDBC-тесты**:
   - smoke-проверка доступности БД;
   - регистрация и логин пользователя через API.
+- **UI-тесты** (Selenium + Page Object): загрузка каталога товаров и поиск товара по названию.
 - **Документация**: тест-кейсы лежат в `docs/test-cases.md`.
-- **CI**: GitHub Actions workflow `.github/workflows/test.yml` запускает API-тесты на публичном стенде и DB-тесты против Docker-стенда, сохраняет отчёты и сводку.
+- **CI**: GitHub Actions workflow `.github/workflows/test.yml` запускает API-тесты на публичном стенде, DB-тесты против Docker-стенда и UI-тесты в headless Chrome, сохраняет отчёты и сводку.
 - **Postman**: коллекция и окружение лежат в `postman/`.
 
 ## Ссылки на стенд
@@ -81,3 +82,12 @@ Workflow `.github/workflows/test.yml` запускается на `push`/`pull_r
 5. запуск `./gradlew test --tests "qa.toolshop.backend.tests.*"` с `LOCAL_API_URL`, `DB_URL`, `DB_USER`, `DB_PASSWORD`;
 6. сводка результатов в Job Summary и загрузка отчётов;
 7. при падении — логи контейнеров, в конце всегда `docker compose down -v`.
+
+**`ui-tests` — UI-тесты в headless Chrome против публичного UI:**
+
+1. checkout репозитория и установка JDK 25 (Temurin);
+2. `chmod +x gradlew` и проверка версии установленного Google Chrome;
+3. запуск `./gradlew test --tests "qa.toolshop.ui.tests.*"` с `UI_BASE_URL=https://practicesoftwaretesting.com` и `HEADLESS=true`;
+4. при `CI=true` Chrome дополнительно запускается с `--no-sandbox` и `--disable-dev-shm-usage`;
+5. сводка результатов в Job Summary;
+6. загрузка Gradle-отчёта и `build/allure-results` как артефактов.

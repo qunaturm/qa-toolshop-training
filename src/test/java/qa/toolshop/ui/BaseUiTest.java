@@ -11,15 +11,18 @@ import qa.toolshop.config.TestConfig;
 public abstract class BaseUiTest {
     protected WebDriver driver;
 
-    @BeforeClass
-    public void setupDriver(){
+    @BeforeClass(alwaysRun = true)
+    public void setupDriver() {
         ChromeOptions options = new ChromeOptions();
         options.addArguments("--window-size=1920,1080");
-        options.addArguments("--headless=new");
 
-        /*if (Boolean.parseBoolean(System.getenv("HEADLESS"))) {
+        if (Boolean.parseBoolean(System.getenv("HEADLESS"))) {
             options.addArguments("--headless=new");
-        }*/
+        }
+
+        if (Boolean.parseBoolean(System.getenv("CI"))) {
+            options.addArguments("--no-sandbox", "--disable-dev-shm-usage");
+        }
 
         driver = new ChromeDriver(options);
     }
