@@ -15,6 +15,10 @@ public final class TestConfig {
         return getEnvOrDefault("LOCAL_API_URL", "http://localhost:8091");
     }
 
+    public static String uiBaseUrl() {
+        return getEnvOrDefault("UI_BASE_URL", "https://practicesoftwaretesting.com");
+    }
+
     public static String dbUrl() {
         return getEnvOrDefault("DB_URL", "jdbc:mysql://localhost:3306/toolshop");
     }
